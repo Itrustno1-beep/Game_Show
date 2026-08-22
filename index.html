@@ -1,0 +1,1321 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Showtime — Classroom Game Show</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#15122a;
+  --ink-2:#1e1a3a;
+  --curtain:#2d2650;
+  --curtain-light:#3d3468;
+  --purple:#a78bfa;
+  --purple-bright:#c4b5fd;
+  --purple-dark:#7c5cfc;
+  --coral:#ff6b8a;
+  --teal:#4adeb0;
+  --amber:#ffc107;
+  --paper:#f5f0ff;
+  --paper-dim:rgba(245,240,255,.65);
+  --paper-faint:rgba(245,240,255,.38);
+  --line:rgba(245,240,255,.12);
+  --wood-dark:#2c1a10;
+  --wood-mid:#5c3a22;
+  --wood-light:#8a5a35;
+  --wood-x1:#b0221b;
+  --wood-x2:#e6503f;
+  --wood-o:#161311;
+  --font-display:'Fraunces',serif;
+  --font-body:'Manrope',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(167,139,250,.18), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 85% 90%, rgba(124,92,252,.12), transparent 60%),
+    radial-gradient(ellipse 40% 30% at 5% 85%, rgba(74,222,176,.07), transparent 60%);
+  pointer-events:none;z-index:0;
+}
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+::selection{background:var(--purple);color:var(--ink)}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+
+.screen{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;animation:fadeUp .5s ease both}
+.screen.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.screen{animation:none}*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--purple);margin:0 0 14px}
+h1,h2,h3{font-family:var(--font-display);margin:0;font-weight:600}
+
+.brand-tag{position:fixed;top:26px;right:26px;z-index:5;font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;color:var(--paper-faint);text-transform:uppercase;display:none;pointer-events:none}
+
+/* Welcome */
+.marquee-wrap{text-align:center;max-width:720px}
+.marquee-lights{display:flex;justify-content:center;gap:10px;margin-bottom:28px}
+.bulb{width:9px;height:9px;border-radius:50%;background:var(--purple);box-shadow:0 0 10px 2px rgba(167,139,250,.7);animation:blink 1.8s ease-in-out infinite}
+.bulb:nth-child(odd){animation-delay:.3s}
+.bulb:nth-child(3n){animation-delay:.6s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.marquee-title{font-size:clamp(42px,8vw,88px);line-height:1.02;font-weight:700;letter-spacing:-.01em}
+.marquee-title em{font-style:italic;font-weight:600;background:linear-gradient(90deg,var(--purple-bright),var(--purple-dark));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.marquee-sub{font-size:17px;color:var(--paper-dim);margin:20px auto 40px;max-width:480px;line-height:1.6}
+
+.btn{border:none;border-radius:100px;padding:16px 34px;font-size:15px;font-weight:700;letter-spacing:.01em;transition:transform .15s ease,box-shadow .15s ease,background .15s ease;display:inline-flex;align-items:center;gap:10px}
+.btn-primary{background:var(--purple);color:var(--ink);box-shadow:0 0 0 0 rgba(167,139,250,.5)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(167,139,250,.55)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{background:transparent;color:var(--paper);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--paper-dim);transform:translateY(-2px)}
+.btn-coral{background:var(--coral);color:var(--ink)}
+.btn-coral:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(255,107,138,.5)}
+.btn-teal{background:var(--teal);color:var(--ink)}
+.btn-teal:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(74,222,176,.5)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+.btn-sm{padding:10px 20px;font-size:13px}
+
+.back-btn{position:fixed;top:24px;left:24px;z-index:5;background:rgba(245,240,255,.06);border:1px solid var(--line);color:var(--paper-dim);border-radius:100px;padding:9px 16px 9px 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.back-btn:hover{color:var(--paper);border-color:var(--paper-dim)}
+
+/* Category */
+.cat-header{text-align:center;margin-bottom:44px}
+.cat-header h2{font-size:clamp(30px,4.5vw,44px)}
+.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(160px,200px));gap:18px;max-width:720px;justify-content:center}
+@media(max-width:700px){.cat-grid{grid-template-columns:repeat(2,150px)}}
+.cat-card{background:var(--curtain);border:1.5px solid var(--line);border-radius:20px;padding:26px 18px;text-align:center;transition:transform .18s ease,border-color .18s ease,background .18s ease;color:var(--paper);cursor:pointer}
+.cat-card:hover{transform:translateY(-4px);border-color:var(--purple);background:var(--curtain-light)}
+.cat-icon{width:52px;height:52px;margin:0 auto 16px;border-radius:14px;background:rgba(167,139,250,.14);display:flex;align-items:center;justify-content:center;font-size:22px;gap:2px}
+.cat-name{font-family:var(--font-display);font-weight:600;font-size:17px}
+.cat-tag{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper-faint);margin-top:6px;display:block}
+
+/* Role */
+.role-grid{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;max-width:640px}
+.role-card{width:260px;padding:36px 28px;background:var(--curtain);border:1.5px solid var(--line);border-radius:22px;text-align:left;color:var(--paper);transition:transform .18s ease,border-color .18s ease;cursor:pointer}
+.role-card:hover{transform:translateY(-4px);border-color:var(--purple)}
+.role-icon{font-size:30px;margin-bottom:18px;display:block}
+.role-card h3{font-size:22px;margin-bottom:8px}
+.role-card p{color:var(--paper-dim);font-size:13.5px;line-height:1.55;margin:0}
+
+/* Panel / forms */
+.panel{background:var(--curtain);border:1.5px solid var(--line);border-radius:24px;padding:40px;width:100%;max-width:440px}
+.panel-wide{max-width:640px}
+.field{margin-bottom:18px;text-align:left}
+.field label{display:block;font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper-faint);margin-bottom:8px}
+.field input,.field select,.field textarea{width:100%;background:rgba(245,240,255,.06);border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;color:var(--paper);font-size:15px;transition:border-color .15s ease,background .15s ease}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--purple);background:rgba(245,240,255,.09);outline:none}
+.field input.code-input{font-family:var(--font-mono);letter-spacing:.25em;text-align:center;font-size:22px;text-transform:uppercase}
+.hint{font-size:12.5px;color:var(--paper-faint);margin-top:8px}
+.error-msg{color:var(--coral);font-size:13px;margin-top:10px;display:none;font-weight:600}
+.error-msg.show{display:block}
+
+/* Code board */
+.code-board{text-align:center;margin:20px 0 20px}
+.code-board-label{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-faint);margin-bottom:12px}
+.code-digits{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.code-digit{width:44px;height:56px;background:var(--ink);border:1.5px solid rgba(167,139,250,.35);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:26px;font-weight:600;color:var(--purple);box-shadow:inset 0 0 14px rgba(167,139,250,.12)}
+
+/* Waiting */
+.waiting-wrap{text-align:center;max-width:520px;width:100%}
+.pulse-dot{width:10px;height:10px;border-radius:50%;background:var(--teal);display:inline-block;margin-right:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.player-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:28px 0;min-height:44px}
+.player-chip{background:var(--curtain);border:1.5px solid var(--line);border-radius:100px;padding:9px 16px 9px 12px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;animation:popIn .3s ease both}
+@keyframes popIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.player-avatar{width:22px;height:22px;border-radius:50%;background:var(--purple);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.empty-note{color:var(--paper-faint);font-size:13.5px;padding:12px 0}
+
+/* Quiz builder */
+.q-block{background:rgba(245,240,255,.04);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;text-align:left}
+.q-block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.q-num{font-family:var(--font-mono);font-size:12px;color:var(--purple);letter-spacing:.06em}
+.opt-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.opt-letter{width:32px;height:32px;border-radius:8px;background:rgba(245,240,255,.06);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--paper-dim);flex-shrink:0;cursor:pointer;transition:all .15s ease}
+.opt-row.correct .opt-letter{background:var(--teal);border-color:var(--teal);color:var(--ink)}
+.opt-row input{flex:1}
+
+/* Live play */
+.qplay-wrap{width:100%;max-width:640px}
+.qplay-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;font-family:var(--font-mono);font-size:12px;color:var(--paper-faint);letter-spacing:.06em;text-transform:uppercase}
+.qplay-question{font-family:var(--font-display);font-size:clamp(24px,4vw,34px);font-weight:600;margin-bottom:32px;line-height:1.25}
+.qplay-options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.qplay-options{grid-template-columns:1fr}}
+.opt-btn{background:var(--curtain);border:1.5px solid var(--line);border-radius:16px;padding:20px;text-align:left;color:var(--paper);font-size:15.5px;font-weight:600;display:flex;align-items:center;gap:14px;transition:all .15s ease;cursor:pointer}
+.opt-btn:hover:not(:disabled){border-color:var(--purple);transform:translateY(-2px)}
+.opt-btn:disabled{cursor:default}
+.opt-btn .opt-letter{background:rgba(245,240,255,.06)}
+.opt-btn.selected{border-color:var(--purple);background:rgba(167,139,250,.12)}
+.opt-btn.correct{border-color:var(--teal);background:rgba(74,222,176,.14)}
+.opt-btn.wrong{border-color:var(--coral);background:rgba(255,107,138,.12)}
+.opt-btn.correct .opt-letter{background:var(--teal);color:var(--ink)}
+.opt-btn.wrong .opt-letter{background:var(--coral);color:var(--ink)}
+
+.status-banner{text-align:center;font-weight:700;font-size:15px;padding:14px;border-radius:100px;margin-top:24px;background:rgba(245,240,255,.06)}
+.status-banner.correct{background:rgba(74,222,176,.16);color:var(--teal)}
+.status-banner.wrong{background:rgba(255,107,138,.16);color:var(--coral)}
+
+/* Leaderboard (end of game, full) */
+.board-list{width:100%;max-width:480px;text-align:left;margin:0 auto 8px}
+.board-row{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:14px;margin-bottom:10px;background:var(--curtain);border:1.5px solid var(--line);animation:boardIn .4s ease both}
+.board-row.rank-1{border-color:rgba(255,215,0,.55);background:rgba(255,215,0,.08)}
+.board-row.rank-2{border-color:rgba(192,192,192,.45);background:rgba(192,192,192,.06)}
+.board-row.rank-3{border-color:rgba(205,127,50,.45);background:rgba(205,127,50,.06)}
+.board-row.me{box-shadow:0 0 0 2px var(--purple)}
+.board-rank{font-family:var(--font-display);font-weight:700;font-size:20px;width:36px;color:var(--paper-dim);text-align:center}
+.rank-1 .board-rank{color:#ffd700}
+.rank-2 .board-rank{color:#c0c0c0}
+.rank-3 .board-rank{color:#cd7f32}
+.board-name{flex:1;font-weight:700;font-size:15px}
+.board-score{font-family:var(--font-mono);font-weight:600;color:var(--purple);min-width:48px;text-align:right}
+.board-status{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:100px;margin-left:8px}
+.board-status.passed{background:rgba(74,222,176,.18);color:var(--teal)}
+.board-status.failed{background:rgba(255,107,138,.18);color:var(--coral)}
+.board-status.draw{background:rgba(255,193,7,.18);color:var(--amber)}
+.board-progress{font-size:12px;color:var(--paper-faint);margin-left:6px}
+@keyframes boardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.actions-row{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap;justify-content:center}
+
+/* Mini / live leaderboard shown during play */
+.mini-leaderboard{background:var(--curtain);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:22px}
+.mini-leaderboard-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--paper-faint)}
+.mini-leaderboard-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.mini-lb-item{display:flex;align-items:center;gap:7px;background:rgba(245,240,255,.05);border:1px solid var(--line);border-radius:100px;padding:6px 12px 6px 6px;flex-shrink:0;font-size:12.5px;font-weight:700;white-space:nowrap}
+.mini-lb-item.me{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+.mini-lb-rank{width:20px;height:20px;border-radius:50%;background:rgba(167,139,250,.16);color:var(--purple);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10px;flex-shrink:0}
+.mini-lb-item.top1 .mini-lb-rank{background:#ffd700;color:#2c1a10}
+.mini-lb-item.top2 .mini-lb-rank{background:#c0c0c0;color:#241f3d}
+.mini-lb-item.top3 .mini-lb-rank{background:#cd7f32;color:#241f3d}
+
+/* Game extras */
+.wheel-container{position:relative;width:260px;height:260px;margin:0 auto 1.5rem}
+.wheel{width:100%;height:100%;border-radius:50%;border:5px solid var(--purple);transition:transform 4s cubic-bezier(.17,.67,.12,.99)}
+.wheel-pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:22px solid var(--coral);z-index:5}
+.race-bar-bg{height:26px;background:rgba(245,240,255,.08);border-radius:999px;overflow:hidden}
+.race-bar-fill{height:100%;background:linear-gradient(90deg,var(--purple-dark),var(--purple));border-radius:999px;transition:width .5s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;color:var(--ink);font-size:.75rem;font-weight:700;min-width:28px}
+.timer-display{font-size:2rem;font-weight:800;color:var(--purple);text-align:center;margin-bottom:1rem;font-family:var(--font-mono)}
+.timer-display.urgent{color:var(--coral);animation:pulse .5s infinite}
+
+/* Stick-O Grab */
+.sticko-header{text-align:center;margin-bottom:20px}
+.sticko-header h2{font-family:var(--font-display);font-size:clamp(24px,4vw,30px);margin-bottom:6px}
+.sticko-score{font-family:var(--font-mono);font-size:14px;color:var(--paper-dim);margin-bottom:4px}
+.sticko-score strong{color:var(--purple);font-size:18px}
+.sticko-pass{font-size:13px;color:var(--paper-faint)}
+.sticko-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:12px;max-width:560px;margin:0 auto 24px;justify-items:center}
+@media(min-width:700px){.sticko-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}}
+@media(max-width:480px){.sticko-grid{grid-template-columns:repeat(3,1fr);gap:10px}}
+.sticko-piece{width:100%;aspect-ratio:1;max-width:90px;border-radius:16px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,opacity .25s ease,filter .25s ease;background:var(--curtain);position:relative;user-select:none}
+.sticko-piece:hover:not(.used):not(.disabled){transform:translateY(-4px) scale(1.05);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.sticko-piece:active:not(.used){transform:scale(.96)}
+.sticko-piece.used{opacity:.38;filter:grayscale(.6);cursor:default;pointer-events:none}
+.sticko-piece.used::after{content:'✓';position:absolute;bottom:6px;right:8px;font-size:14px;color:var(--teal);font-weight:800}
+.sticko-piece.selected{animation:stickoPop .45s ease}
+@keyframes stickoPop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.sticko-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.04em;color:var(--paper-faint);margin-top:4px}
+.sticko-q-wrap{animation:fadeUp .35s ease both}
+.sticko-feedback{text-align:center;padding:28px 16px;animation:fadeUp .35s ease both}
+.sticko-feedback .big{font-size:clamp(26px,5vw,38px);font-family:var(--font-display);margin-bottom:10px}
+.sticko-feedback .pts{font-family:var(--font-mono);font-size:19px;font-weight:700}
+.sticko-feedback.correct .big{color:var(--teal)}
+.sticko-feedback.wrong .big{color:var(--coral)}
+
+/* Tic-Tac-Toe */
+.ttt-header{text-align:center;margin-bottom:20px}
+.ttt-header h2{font-family:var(--font-display);font-size:clamp(24px,4vw,30px);margin-bottom:8px}
+.ttt-sub{color:var(--paper-dim);font-size:13.5px;max-width:420px;margin:0 auto 10px;line-height:1.5}
+.ttt-score{font-family:var(--font-mono);font-size:14px;color:var(--paper-dim)}
+.ttt-score strong{color:var(--purple);font-size:18px}
+.ttt-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto;padding:14px;background:linear-gradient(160deg,var(--wood-mid),var(--wood-dark));border-radius:22px;border:4px solid var(--wood-dark);box-shadow:0 16px 36px rgba(0,0,0,.4),inset 0 0 24px rgba(0,0,0,.35)}
+.ttt-cell{aspect-ratio:1;border-radius:12px;border:2px solid rgba(0,0,0,.35);background:repeating-linear-gradient(115deg,var(--wood-light),var(--wood-light) 6px,#7a4f2e 6px,#7a4f2e 12px);display:flex;align-items:center;justify-content:center;position:relative;box-shadow:inset 0 0 10px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.25);transition:transform .12s ease,filter .12s ease}
+.ttt-cell:not(:disabled):hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.12)}
+.ttt-cell:disabled{cursor:default}
+.ttt-cell .mark-shape{position:relative;width:58%;height:58%}
+.ttt-cell.mark-x .mark-shape::before,.ttt-cell.mark-x .mark-shape::after{content:'';position:absolute;top:50%;left:0;width:100%;height:16%;border-radius:8px;background:linear-gradient(90deg,var(--wood-x1),var(--wood-x2));box-shadow:0 3px 6px rgba(0,0,0,.45)}
+.ttt-cell.mark-x .mark-shape::before{transform:translateY(-50%) rotate(45deg)}
+.ttt-cell.mark-x .mark-shape::after{transform:translateY(-50%) rotate(-45deg)}
+.ttt-cell.mark-o .mark-shape{border-radius:50%;border:12px solid var(--wood-o);box-shadow:inset 0 0 0 3px rgba(255,255,255,.08),0 3px 6px rgba(0,0,0,.45)}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--curtain-light);border:1px solid var(--line);padding:13px 22px;border-radius:100px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:all .3s ease;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer-note{margin-top:26px;font-size:12px;color:var(--paper-faint)}
+.score-circle{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--purple-dark),var(--purple));color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 1.3rem;box-shadow:0 10px 28px rgba(124,92,252,.3)}
+.score-circle .score-num{font-size:2.4rem;font-weight:800;line-height:1;font-family:var(--font-display)}
+.score-circle .score-label{font-size:.8rem;opacity:.85;font-weight:600}
+.pass-badge{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:100px;font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.04em}
+.pass-badge.passed{background:rgba(74,222,176,.2);color:var(--teal)}
+.pass-badge.failed{background:rgba(255,107,138,.2);color:var(--coral)}
+.pass-badge.draw{background:rgba(255,193,7,.2);color:var(--amber)}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="brand-tag" id="brand-tag">🎬 Showtime</div>
+
+<!-- WELCOME -->
+<section class="screen active" id="screen-welcome">
+  <div class="marquee-wrap">
+    <div class="marquee-lights">
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+      <span class="bulb"></span>
+    </div>
+    <h1 class="marquee-title">Welcome to<br><em>Showtime</em></h1>
+    <p class="marquee-sub">The classroom game show. Teachers host, students play — pick a category, get a code, and go live in seconds.</p>
+    <button class="btn btn-primary" onclick="go('category')">Get Started →</button>
+  </div>
+</section>
+
+<!-- CATEGORY -->
+<section class="screen" id="screen-category">
+  <button class="back-btn" onclick="go('welcome')">← Back</button>
+  <div class="cat-header">
+    <p class="eyebrow">Step 1 of 3</p>
+    <h2>Choose a category</h2>
+  </div>
+  <div class="cat-grid">
+    <button class="cat-card" onclick="selectCategory('quiz')"><div class="cat-icon">📝</div><div class="cat-name">Quiz</div><span class="cat-tag">Multiple choice</span></button>
+    <button class="cat-card" onclick="selectCategory('spin')"><div class="cat-icon">🎡</div><div class="cat-name">Spin & Answer</div><span class="cat-tag">Wheel + quiz</span></button>
+    <button class="cat-card" onclick="selectCategory('brain')"><div class="cat-icon">🧠</div><div class="cat-name">Brain Crush</div><span class="cat-tag">Timed questions</span></button>
+    <button class="cat-card" onclick="selectCategory('tiktak')"><div class="cat-icon">❌⭕</div><div class="cat-name">Tiktak Toe</div><span class="cat-tag">3x3 trivia battle</span></button>
+    <button class="cat-card" onclick="selectCategory('sticko')"><div class="cat-icon">🍫</div><div class="cat-name">Stick-O Grab</div><span class="cat-tag">Pick • Answer • Score</span></button>
+    <button class="cat-card" onclick="selectCategory('race')"><div class="cat-icon">🏁</div><div class="cat-name">Race to Finish</div><span class="cat-tag">Progress race</span></button>
+  </div>
+</section>
+
+<!-- ROLE -->
+<section class="screen" id="screen-role">
+  <button class="back-btn" onclick="go('category')">← Back</button>
+  <div class="cat-header">
+    <p class="eyebrow">Step 2 of 3</p>
+    <h2>Who's playing?</h2>
+  </div>
+  <div class="role-grid">
+    <button class="role-card" onclick="chooseRole('teacher')"><span class="role-icon">👩‍🏫</span><h3>I'm the teacher</h3><p>Get a join code, build the content, and run the show.</p></button>
+    <button class="role-card" onclick="chooseRole('student')"><span class="role-icon">🙋</span><h3>I'm a student</h3><p>Enter the code your teacher gives you and jump in.</p></button>
+  </div>
+</section>
+
+<!-- STUDENT JOIN -->
+<section class="screen" id="screen-student-join">
+  <button class="back-btn" onclick="go('role')">← Back</button>
+  <div class="panel">
+    <p class="eyebrow">Join a game</p>
+    <h2 style="font-size:26px;margin-bottom:24px">Enter your details</h2>
+    <div class="field"><label for="in-join-code">Game code</label><input id="in-join-code" class="code-input" maxlength="6" placeholder="ABC123" autocomplete="off"></div>
+    <div class="field"><label for="in-join-name">Your name</label><input id="in-join-name" placeholder="e.g. Jomari" maxlength="20" autocomplete="off"></div>
+    <p class="error-msg" id="join-error"></p>
+    <button class="btn btn-coral" id="btn-submit-join" style="width:100%;justify-content:center" onclick="submitJoin()">Join game →</button>
+  </div>
+</section>
+
+<!-- STUDENT WAITING -->
+<section class="screen" id="screen-student-waiting">
+  <button class="back-btn" onclick="leaveWaitingRoom()">← Leave</button>
+  <div class="waiting-wrap">
+    <p class="eyebrow"><span class="pulse-dot"></span>Connected</p>
+    <h2 style="font-size:28px;margin-bottom:10px">You're in, <span id="student-name-display"></span>!</h2>
+    <p style="color:var(--paper-dim);font-size:14.5px">Waiting for your teacher to start the game…</p>
+    <div class="player-list" id="student-view-players"></div>
+    <p class="footer-note">Game code: <b id="student-code-display" style="color:var(--purple)"></b></p>
+  </div>
+</section>
+
+<!-- TEACHER CODE -->
+<section class="screen" id="screen-teacher-code">
+  <button class="back-btn" onclick="go('role')">← Back</button>
+  <div class="panel" style="text-align:center">
+    <p class="eyebrow">Step 3 of 3</p>
+    <h2 style="font-size:26px">Your game code is ready</h2>
+    <div class="code-board">
+      <div class="code-board-label">Share this with students</div>
+      <div class="code-digits" id="teacher-code-digits"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:22px" onclick="copyGameCode()">📋 Copy code</button>
+    <p style="color:var(--paper-dim);font-size:13.5px;margin-bottom:26px">Next, build the content students will play.</p>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="goToBuilder()">Build content →</button>
+  </div>
+</section>
+
+<!-- TEACHER BUILDER -->
+<section class="screen" id="screen-teacher-builder">
+  <button class="back-btn" onclick="go('teacher-code')">← Back</button>
+  <div class="panel panel-wide">
+    <p class="eyebrow" id="builder-eyebrow">Content builder</p>
+    <h2 style="font-size:24px;margin-bottom:20px" id="builder-title">Create your content</h2>
+    <div id="builder-content"></div>
+    <p class="error-msg" id="form-error"></p>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:12px" onclick="saveAndWait()">Save & go to waiting room →</button>
+  </div>
+</section>
+
+<!-- TEACHER WAITING -->
+<section class="screen" id="screen-teacher-waiting">
+  <button class="back-btn" onclick="backToBuilderFromWaiting()">← Edit content</button>
+  <div class="waiting-wrap">
+    <p class="eyebrow"><span class="pulse-dot"></span>Waiting for students</p>
+    <h2 style="font-size:28px;margin-bottom:6px">Game code: <span id="teacher-wait-code" style="color:var(--purple)"></span></h2>
+    <p style="color:var(--paper-dim);font-size:14.5px">Students join with this code. Start when ready.</p>
+    <div class="player-list" id="teacher-view-players"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:16px" onclick="copyGameCode()">📋 Copy code</button><br>
+    <button class="btn btn-teal" id="btn-start-game" onclick="startGame()" disabled>Start game →</button>
+  </div>
+</section>
+
+<!-- PLAY (shared) -->
+<section class="screen" id="screen-play">
+  <button class="back-btn" onclick="exitGame()">← Exit game</button>
+  <div id="play-content" style="width:100%;max-width:640px"></div>
+</section>
+
+<!-- RESULTS / LEADERBOARD -->
+<section class="screen" id="screen-results">
+  <div class="waiting-wrap" style="max-width:520px">
+    <div class="score-circle"><div class="score-num" id="final-score">0</div><div class="score-label">points</div></div>
+    <h2 style="font-size:28px;margin-bottom:10px" id="results-title">Great job!</h2>
+    <p style="color:var(--paper-dim);margin-bottom:12px" id="results-message">You finished the game.</p>
+    <div id="results-pass-badge"></div>
+    <div id="leaderboard-area" style="margin-top:24px;width:100%"></div>
+    <div class="actions-row">
+      <button class="btn btn-primary" onclick="resetAll()">Back to start</button>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  category: null, role: null, code: null, isTeacher: false,
+  playerName: null, questions: [], challenges: [],
+  currentQ: 0, answers: [], score: 0, poll: null, lbPoll: null,
+  timer: null, timeLeft: 0, position: 0, raceProgress: 0, wheelRotation: 0,
+  usedStickos: [], stickoAttempts: {}, selectedSticko: null, passingScore: 50, gameStatus: null,
+  ttt: null
+};
+
+const LABELS = {
+  quiz: 'Quiz',
+  spin: 'Spin & Answer',
+  brain: 'Brain Crush',
+  tiktak: 'Tiktak Toe',
+  sticko: 'Stick-O Grab',
+  race: 'Race to Finish'
+};
+
+const STICKO_COLORS = ['🟣','🟡','🔵','🟢','🟠','🔴','🩷','🩵','⚪','🟤'];
+const TTT_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+const DEFAULT_BRAIN = [
+  {text:"What is 15 + 27?",options:["42","41","43","40"],correct:0,points:15},
+  {text:"Which planet is known as the Red Planet?",options:["Venus","Mars","Jupiter","Saturn"],correct:1,points:15},
+  {text:"How many continents are there?",options:["5","6","7","8"],correct:2,points:15},
+  {text:"What is the capital of Japan?",options:["Seoul","Beijing","Tokyo","Bangkok"],correct:2,points:15},
+  {text:"Which animal is known as the King of the Jungle?",options:["Tiger","Lion","Elephant","Bear"],correct:1,points:15},
+  {text:"What is H2O?",options:["Oxygen","Hydrogen","Water","Salt"],correct:2,points:15},
+  {text:"How many sides does a hexagon have?",options:["5","6","7","8"],correct:1,points:15},
+  {text:"What color do you get mixing red and blue?",options:["Green","Orange","Purple","Yellow"],correct:2,points:15}
+];
+
+/* ===== Storage helpers ===== */
+function getRooms(){try{return JSON.parse(localStorage.getItem('st_rooms')||'{}')}catch{return{}}}
+function saveRooms(r){localStorage.setItem('st_rooms',JSON.stringify(r))}
+function getRoom(c){return getRooms()[c]||null}
+function updateRoom(c,d){const r=getRooms();r[c]={...r[c],...d};saveRooms(r)}
+
+function cleanupOldRooms(){
+  const rooms=getRooms();
+  const now=Date.now();
+  const MAX_AGE=6*60*60*1000; // 6 hours — stale demo rooms are purged automatically
+  let changed=false;
+  Object.keys(rooms).forEach(code=>{
+    const r=rooms[code];
+    if(!r || !r.createdAt || (now-r.createdAt)>MAX_AGE){delete rooms[code];changed=true}
+  });
+  if(changed) saveRooms(rooms);
+}
+
+/* ===== Security / input hygiene ===== */
+function sanitizeName(raw){
+  let s=String(raw||'').replace(/<[^>]*>/g,'').trim();
+  s=s.replace(/[^\w \-'.]/g,'');
+  return s.slice(0,20);
+}
+function sanitizeText(raw){
+  return String(raw||'').replace(/<[^>]*>/g,'').trim().slice(0,300);
+}
+function checkJoinRateLimit(){
+  const now=Date.now();
+  let data;
+  try{data=JSON.parse(sessionStorage.getItem('st_join_attempts')||'{}')}catch{data={}}
+  if(!data.windowStart||now-data.windowStart>60000){data={count:0,windowStart:now}}
+  data.count=(data.count||0)+1;
+  sessionStorage.setItem('st_join_attempts',JSON.stringify(data));
+  return data.count<=8;
+}
+
+function updatePlayerData(extra){
+  if(!state.code || !state.playerName) return;
+  const room = getRoom(state.code);
+  if(!room) return;
+  const players = (room.players || []).slice();
+  const idx = players.findIndex(p => p.name === state.playerName);
+  if(idx >= 0){
+    players[idx] = {...players[idx], score: state.score, ...extra};
+    updateRoom(state.code, {players});
+  }
+}
+
+function go(key){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+key).classList.add('active');
+  const brand=document.getElementById('brand-tag');
+  if(brand) brand.style.display = key==='welcome' ? 'none' : 'block';
+  window.scrollTo(0,0);
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML}
+function genCode(){
+  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rooms=getRooms();
+  let code,tries=0;
+  do{
+    code='';
+    for(let i=0;i<6;i++) code+=c[Math.floor(Math.random()*c.length)];
+    tries++;
+  } while(rooms[code] && tries<20);
+  return code;
+}
+function copyGameCode(){
+  if(!state.code) return;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(state.code).then(()=>toast('Code copied!')).catch(()=>toast('Code: '+state.code));
+  } else toast('Code: '+state.code);
+}
+
+function selectCategory(cat){state.category=cat;go('role')}
+function chooseRole(role){
+  state.role=role;state.isTeacher=role==='teacher';
+  if(role==='student') go('student-join');
+  else createTeacherRoom();
+}
+
+function createTeacherRoom(){
+  cleanupOldRooms();
+  const code=genCode();
+  state.code=code;
+  const room={code,category:state.category,players:[],questions:[],challenges:[],passingScore:50,status:'building',createdAt:Date.now()};
+  const rooms=getRooms();rooms[code]=room;saveRooms(rooms);
+  const wrap=document.getElementById('teacher-code-digits');
+  wrap.innerHTML='';
+  code.split('').forEach(ch=>{const d=document.createElement('div');d.className='code-digit';d.textContent=ch;wrap.appendChild(d)});
+  go('teacher-code');
+}
+
+function goToBuilder(){
+  const cat=state.category;
+  document.getElementById('builder-eyebrow').textContent=LABELS[cat]+' builder';
+  const area=document.getElementById('builder-content');
+
+  if(cat==='sticko'){
+    document.getElementById('builder-title').textContent='Create Stick-O questions';
+    if(!state.questions.length){
+      state.questions=[{text:'',options:['','','',''],correct:0,points:10}];
+    }
+    if(state.passingScore == null) state.passingScore = 50;
+    area.innerHTML=`
+      <div class="field" style="margin-bottom:20px">
+        <label for="in-passing-score">Passing Score</label>
+        <input id="in-passing-score" type="number" min="1" max="9999" value="${state.passingScore}" oninput="state.passingScore=parseInt(this.value,10)||50">
+        <p class="hint">Students must reach the passing score to successfully complete the game.</p>
+      </div>
+      <div id="questions-list"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="addQuestion()">+ Add question</button>
+      <p class="hint">Each question becomes one Stick-O piece. A wrong answer swaps in a fresh question instead of ending the turn, and correct answers earn a random point bonus.</p>`;
+    renderQuestions(true);
+  } else if(cat==='tiktak'){
+    document.getElementById('builder-title').textContent='Create Tic-Tac-Toe questions';
+    if(!state.questions.length){
+      state.questions=[{text:'',options:['','','',''],correct:0,points:15}];
+    }
+    area.innerHTML=`
+      <div id="questions-list"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="addQuestion()">+ Add question</button>
+      <p class="hint">Add up to 9 questions — one per board square (fewer will repeat). Answer correctly to place your ✖ — miss it, and the computer takes the square as an ⭕.</p>`;
+    renderQuestions(false);
+  } else {
+    document.getElementById('builder-title').textContent='Write your questions';
+    if(!state.questions.length){
+      if(cat==='brain') state.questions=JSON.parse(JSON.stringify(DEFAULT_BRAIN));
+      else state.questions=[{text:'',options:['','','',''],correct:0,points:10}];
+    }
+    area.innerHTML=`<div id="questions-list"></div><button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="addQuestion()">+ Add question</button>${cat==='brain'?'<p class="hint">Defaults loaded — edit freely. Keep questions short for speed.</p>':''}`;
+    renderQuestions(false);
+  }
+  go('teacher-builder');
+}
+
+function addQuestion(){
+  if(state.category==='tiktak' && state.questions.length>=9){toast('Tic-Tac-Toe only uses up to 9 questions');return}
+  state.questions.push({text:'',options:['','','',''],correct:0,points:10});
+  renderQuestions(state.category==='sticko');
+}
+function removeQuestion(i){
+  if(state.questions.length<=1){toast('Need at least one');return}
+  state.questions.splice(i,1);
+  renderQuestions(state.category==='sticko');
+}
+function renderQuestions(withPoints){
+  const list=document.getElementById('questions-list');if(!list)return;
+  list.innerHTML='';
+  state.questions.forEach((q,i)=>{
+    if(q.points == null) q.points = 10;
+    const b=document.createElement('div');b.className='q-block';
+    let pointsHtml = '';
+    if(withPoints){
+      pointsHtml = `<div class="field" style="margin-top:12px;margin-bottom:0">
+        <label>Base points for this question</label>
+        <select onchange="state.questions[${i}].points=parseInt(this.value,10)">
+          ${[5,10,15,20,25,30].map(p=>`<option value="${p}" ${q.points===p?'selected':''}>+${p}</option>`).join('')}
+        </select>
+        <p class="hint">A random bonus (0–15) is added on top when the student answers correctly.</p>
+      </div>`;
+    }
+    b.innerHTML=`<div class="q-block-head"><span class="q-num">QUESTION ${i+1}</span><button class="btn btn-ghost btn-sm" onclick="removeQuestion(${i})" style="padding:4px 10px">✕</button></div>
+      <div class="field" style="margin-bottom:12px"><input type="text" placeholder="Type your question…" value="${escapeHtml(q.text)}" oninput="state.questions[${i}].text=this.value"></div>
+      ${[0,1,2,3].map(o=>`<div class="opt-row ${q.correct===o?'correct':''}" data-qi="${i}" data-oi="${o}">
+        <div class="opt-letter" onclick="markCorrect(${i},${o})">${'ABCD'[o]}</div>
+        <input type="text" placeholder="Option ${'ABCD'[o]}" value="${escapeHtml(q.options[o])}" oninput="state.questions[${i}].options[${o}]=this.value">
+      </div>`).join('')}
+      <p class="hint">Tap a letter to mark the correct answer.</p>
+      ${pointsHtml}`;
+    list.appendChild(b);
+  });
+}
+function markCorrect(qi,oi){state.questions[qi].correct=oi;renderQuestions(state.category==='sticko')}
+
+function saveAndWait(){
+  const cat=state.category;
+  const err=document.getElementById('form-error');err.classList.remove('show');
+  for(let i=0;i<state.questions.length;i++){
+    const q=state.questions[i];
+    q.text = sanitizeText(q.text);
+    q.options = q.options.map(sanitizeText);
+    if(!q.text.trim()||q.options.some(o=>!String(o).trim())){
+      err.textContent=`Question ${i+1} is incomplete`;err.classList.add('show');return;
+    }
+    if(q.points == null) q.points = 10;
+  }
+  const payload = {questions:state.questions,status:'waiting'};
+  if(cat==='sticko'){
+    const ps = parseInt(state.passingScore,10);
+    if(isNaN(ps) || ps < 1){err.textContent='Enter a valid passing score (1 or higher)';err.classList.add('show');return}
+    payload.passingScore = ps;
+  }
+  updateRoom(state.code, payload);
+  document.getElementById('teacher-wait-code').textContent=state.code;
+  go('teacher-waiting');
+  startTeacherPoll();
+}
+
+function startTeacherPoll(){
+  if(state.poll)clearInterval(state.poll);
+  renderTeacherPlayers();
+  state.poll=setInterval(renderTeacherPlayers,900);
+}
+function renderTeacherPlayers(){
+  const room=getRoom(state.code);if(!room)return;
+  const players=room.players||[];
+  const wrap=document.getElementById('teacher-view-players');
+  wrap.innerHTML='';
+  if(!players.length) wrap.innerHTML='<p class="empty-note">No students yet — share the code above.</p>';
+  else players.forEach(p=>{
+    const chip=document.createElement('div');chip.className='player-chip';
+    chip.innerHTML=`<span class="player-avatar">${(p.name||'?')[0].toUpperCase()}</span>${escapeHtml(p.name)}`;
+    wrap.appendChild(chip);
+  });
+  document.getElementById('btn-start-game').disabled=players.length===0;
+}
+
+function backToBuilderFromWaiting(){
+  if(state.poll){clearInterval(state.poll);state.poll=null}
+  goToBuilder();
+}
+
+function startGame(){
+  if(state.poll){clearInterval(state.poll);state.poll=null}
+  updateRoom(state.code,{status:'playing'});
+  enterPlay();
+}
+
+function submitJoin(){
+  if(!checkJoinRateLimit()){
+    const err=document.getElementById('join-error');
+    err.textContent='Too many attempts — please wait a minute and try again.';err.classList.add('show');return;
+  }
+  const code=document.getElementById('in-join-code').value.trim().toUpperCase();
+  const name=sanitizeName(document.getElementById('in-join-name').value);
+  const err=document.getElementById('join-error');err.classList.remove('show');
+  if(code.length<4){err.textContent='Enter the code your teacher gave you.';err.classList.add('show');return}
+  if(!name){err.textContent='Enter your name.';err.classList.add('show');return}
+  const room=getRoom(code);
+  if(!room){err.textContent="That code doesn't match a game.";err.classList.add('show');return}
+  if(room.status==='finished'){err.textContent='This game has already ended.';err.classList.add('show');return}
+  const players=room.players||[];
+  if(players.some(p=>p.name.toLowerCase()===name.toLowerCase())){err.textContent='That name is already taken.';err.classList.add('show');return}
+  players.push({name,joinedAt:Date.now(),score:0,progress:0,status:null});
+  updateRoom(code,{players});
+  state.code=code;state.playerName=name;state.category=room.category;
+  document.getElementById('student-name-display').textContent=name;
+  document.getElementById('student-code-display').textContent=code;
+  go('student-waiting');
+  startStudentPoll();
+}
+
+function leaveWaitingRoom(){
+  if(state.poll){clearInterval(state.poll);state.poll=null}
+  if(state.code && state.playerName){
+    const room=getRoom(state.code);
+    if(room){
+      const players=(room.players||[]).filter(p=>p.name!==state.playerName);
+      updateRoom(state.code,{players});
+    }
+  }
+  resetAll();
+}
+
+function startStudentPoll(){
+  if(state.poll)clearInterval(state.poll);
+  state.poll=setInterval(()=>{
+    const room=getRoom(state.code);if(!room)return;
+    if(room.status==='waiting'||room.status==='building'){
+      const wrap=document.getElementById('student-view-players');
+      wrap.innerHTML='';
+      (room.players||[]).forEach(p=>{
+        const chip=document.createElement('div');chip.className='player-chip';
+        chip.innerHTML=`<span class="player-avatar">${(p.name||'?')[0].toUpperCase()}</span>${escapeHtml(p.name)}`;
+        wrap.appendChild(chip);
+      });
+    }
+    if(room.status==='playing'){
+      clearInterval(state.poll);state.poll=null;
+      enterPlay();
+    }
+  },800);
+}
+
+function exitGame(){
+  if(!confirm('Leave the game? Your progress will be lost.')) return;
+  resetAll();
+}
+
+function enterPlay(){
+  const room=getRoom(state.code);
+  state.questions=room.questions||[];
+  state.challenges=room.challenges||[];
+  state.passingScore = room.passingScore != null ? room.passingScore : 50;
+  state.currentQ=0;state.answers=[];state.score=0;state.position=1;state.raceProgress=0;
+  state.usedStickos=[];state.stickoAttempts={};state.selectedSticko=null;state.gameStatus=null;state.ttt=null;
+  go('play');
+  startLbPoll();
+  const cat=state.category;
+  if(cat==='quiz') playQuiz(false);
+  else if(cat==='brain') playBrain();
+  else if(cat==='spin') playSpin();
+  else if(cat==='sticko') playSticko();
+  else if(cat==='tiktak') playTiktak();
+  else if(cat==='race') playRace();
+}
+
+/* ===== LIVE MINI LEADERBOARD (shown at the top of every game) ===== */
+function buildMiniLeaderboardHtml(room, options){
+  options = options || {};
+  const players = (room && room.players) ? room.players.slice() : [];
+  if(!players.length) return '<p class="empty-note" style="margin:0">Waiting for scores…</p>';
+  if(options.mode==='race'){
+    players.sort((a,b)=>{
+      const pa=a.progress||0, pb=b.progress||0;
+      if(pb!==pa) return pb-pa;
+      return (b.score||0)-(a.score||0);
+    });
+  } else {
+    players.sort((a,b)=>(b.score||0)-(a.score||0));
+  }
+  const top=players.slice(0,5);
+  return top.map((p,i)=>{
+    const rank=i+1;
+    const isMe = state.playerName && p.name===state.playerName;
+    const cls = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+    const medal = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':String(rank);
+    return `<div class="mini-lb-item ${cls} ${isMe?'me':''}">
+      <span class="mini-lb-rank">${medal}</span>
+      <span>${escapeHtml(p.name)}${isMe?' (You)':''}</span>
+      <span style="color:var(--purple)">${p.score||0}</span>
+    </div>`;
+  }).join('');
+}
+function updateMiniLeaderboard(){
+  const el=document.getElementById('mini-lb');if(!el)return;
+  const room=getRoom(state.code);if(!room)return;
+  const opts = state.category==='race' ? {mode:'race'} : {};
+  el.innerHTML = `<div class="mini-leaderboard"><div class="mini-leaderboard-head"><span>🏆 Live Leaderboard</span><span>Top 5</span></div><div class="mini-leaderboard-list">${buildMiniLeaderboardHtml(room,opts)}</div></div>`;
+}
+function startLbPoll(){
+  stopLbPoll();
+  updateMiniLeaderboard();
+  state.lbPoll=setInterval(updateMiniLeaderboard,1500);
+}
+function stopLbPoll(){
+  if(state.lbPoll){clearInterval(state.lbPoll);state.lbPoll=null}
+}
+
+/* ===== QUIZ ===== */
+function playQuiz(isBrain){
+  const q=state.questions[state.currentQ];
+  const total=state.questions.length;
+  const content=document.getElementById('play-content');
+  content.innerHTML=`
+    <div id="mini-lb"></div>
+    <div class="qplay-meta"><span>Question ${state.currentQ+1} of ${total}</span><span>Score: ${state.score}</span></div>
+    ${isBrain?`<div class="timer-display" id="timer-display">${state.timeLeft}s</div>`:''}
+    <h2 class="qplay-question">${escapeHtml(q.text)}</h2>
+    <div class="qplay-options" id="opts"></div>
+    ${!isBrain?`<div class="actions-row" style="margin-top:28px">
+      <button class="btn btn-ghost" onclick="prevQ()" ${state.currentQ===0?'disabled':''}>← Prev</button>
+      <button class="btn btn-primary" onclick="nextQ()">${state.currentQ===total-1?'Finish ✓':'Next →'}</button>
+    </div>`:''}`;
+  const letters=['A','B','C','D'];
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt-btn'+(state.answers[state.currentQ]===i?' selected':'');
+    btn.innerHTML=`<span class="opt-letter">${letters[i]}</span><span>${escapeHtml(opt)}</span>`;
+    btn.onclick=()=>selectOpt(i,isBrain);
+    document.getElementById('opts').appendChild(btn);
+  });
+  updateMiniLeaderboard();
+}
+function selectOpt(idx,isBrain){
+  state.answers[state.currentQ]=idx;
+  document.querySelectorAll('#opts .opt-btn').forEach((b,i)=>b.classList.toggle('selected',i===idx));
+  if(isBrain) setTimeout(()=>nextQBrain(),350);
+}
+function nextQ(){
+  if(state.answers[state.currentQ]===undefined){toast('Select an answer');return}
+  if(state.answers[state.currentQ]===state.questions[state.currentQ].correct) state.score+=10;
+  if(state.currentQ<state.questions.length-1){state.currentQ++;playQuiz(false)}
+  else {updatePlayerData({}); showResults()}
+}
+function prevQ(){
+  if(state.currentQ>0){
+    state.currentQ--;
+    state.score=0;
+    for(let i=0;i<=state.currentQ;i++) if(state.answers[i]===state.questions[i].correct) state.score+=10;
+    playQuiz(false);
+  }
+}
+
+/* ===== BRAIN ===== */
+function playBrain(){state.timeLeft=12;playQuiz(true);startTimer()}
+function startTimer(){
+  if(state.timer) clearInterval(state.timer);
+  state.timer=setInterval(()=>{
+    state.timeLeft--;
+    const el=document.getElementById('timer-display');
+    if(el){el.textContent=state.timeLeft+'s';el.classList.toggle('urgent',state.timeLeft<=5)}
+    if(state.timeLeft<=0){
+      clearInterval(state.timer);
+      if(state.answers[state.currentQ]===undefined) state.answers[state.currentQ]=-1;
+      nextQBrain();
+    }
+  },1000);
+}
+function nextQBrain(){
+  if(state.timer){clearInterval(state.timer);state.timer=null}
+  if(state.answers[state.currentQ]===state.questions[state.currentQ].correct) state.score+=15;
+  if(state.currentQ<state.questions.length-1){state.currentQ++;state.timeLeft=12;playQuiz(true);startTimer()}
+  else {updatePlayerData({}); showResults()}
+}
+
+/* ===== SPIN ===== */
+function playSpin(){
+  document.getElementById('play-content').innerHTML=`
+    <div id="mini-lb"></div>
+    <div style="text-align:center">
+      <h2 style="font-family:var(--font-display);font-size:28px;margin-bottom:8px">Spin & Answer</h2>
+      <p style="color:var(--paper-dim);margin-bottom:20px">Score: <strong id="spin-score" style="color:var(--purple)">${state.score}</strong> · Q ${state.currentQ+1}/${state.questions.length}</p>
+      <div class="wheel-container">
+        <div class="wheel-pointer"></div>
+        <div class="wheel" id="spin-wheel" style="background:conic-gradient(#7c5cfc 0deg 60deg,#a78bfa 60deg 120deg,#c4b5fd 120deg 180deg,#4adeb0 180deg 240deg,#ff6b8a 240deg 300deg,#60a5fa 300deg 360deg)"></div>
+      </div>
+      <button class="btn btn-primary btn-lg" id="spin-btn" onclick="doSpin()">🎡 Spin the Wheel</button>
+      <div id="spin-q-area" style="margin-top:28px;display:none"></div>
+    </div>`;
+  updateMiniLeaderboard();
+}
+function doSpin(){
+  const btn=document.getElementById('spin-btn');btn.disabled=true;
+  state.wheelRotation+=Math.floor(Math.random()*360)+720;
+  document.getElementById('spin-wheel').style.transform=`rotate(${state.wheelRotation}deg)`;
+  setTimeout(()=>{showSpinQ();btn.disabled=false},4200);
+}
+function showSpinQ(){
+  const q=state.questions[state.currentQ];
+  const area=document.getElementById('spin-q-area');
+  area.style.display='block';
+  area.innerHTML=`<h3 class="qplay-question" style="font-size:22px">${escapeHtml(q.text)}</h3><div class="qplay-options" id="spin-opts"></div>`;
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';
+    b.innerHTML=`<span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(opt)}</span>`;
+    b.onclick=()=>answerSpin(i);
+    document.getElementById('spin-opts').appendChild(b);
+  });
+}
+function answerSpin(idx){
+  if(idx===state.questions[state.currentQ].correct){state.score+=20;toast('+20 points!')}
+  else toast('Wrong answer');
+  document.getElementById('spin-score').textContent=state.score;
+  updatePlayerData({});
+  updateMiniLeaderboard();
+  state.currentQ++;
+  if(state.currentQ>=state.questions.length) showResults();
+  else {document.getElementById('spin-q-area').style.display='none';document.getElementById('spin-btn').textContent='🎡 Spin Again'}
+}
+
+/* ===== STICK-O GRAB ===== */
+function playSticko(){
+  renderStickoGrid();
+}
+
+function renderStickoGrid(){
+  const total = state.questions.length;
+  const used = state.usedStickos;
+  const remaining = total - used.length;
+  const content = document.getElementById('play-content');
+  let pieces = '';
+  for(let i=0;i<total;i++){
+    const isUsed = used.includes(i);
+    const emoji = STICKO_COLORS[i % STICKO_COLORS.length];
+    pieces += `<button type="button" class="sticko-piece ${isUsed?'used':''}" data-idx="${i}" onclick="selectSticko(${i})" ${isUsed?'disabled':''} aria-label="Stick-O ${i+1}">
+      <span>${emoji}</span>
+      <span class="sticko-label">#${i+1}</span>
+    </button>`;
+  }
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="sticko-header">
+      <h2>🍫 Stick-O Grab</h2>
+      <p class="sticko-score">Score: <strong id="sticko-live-score">${state.score}</strong></p>
+      <p class="sticko-pass">Passing score: ${state.passingScore} · ${remaining} Stick-O left</p>
+    </div>
+    <p style="text-align:center;color:var(--paper-dim);font-size:14px;margin-bottom:16px">Pick a Stick-O to reveal a question. Wrong answers swap in a new question — you get another shot!</p>
+    <div class="sticko-grid" id="sticko-grid">${pieces}</div>
+  `;
+  updateMiniLeaderboard();
+}
+
+function selectSticko(idx){
+  if(state.usedStickos.includes(idx)) return;
+  state.selectedSticko = idx;
+  const piece = document.querySelector(`.sticko-piece[data-idx="${idx}"]`);
+  if(piece) piece.classList.add('selected');
+  setTimeout(()=>showStickoQuestion(idx), 280);
+}
+
+function showStickoQuestion(idx){
+  const q = state.questions[idx];
+  showStickoQuestionCard(idx, q, false);
+}
+
+function showStickoQuestionCard(stickIdx, q, isRetry){
+  const pts = q.points != null ? q.points : 10;
+  const emoji = STICKO_COLORS[stickIdx % STICKO_COLORS.length];
+  const content = document.getElementById('play-content');
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="sticko-q-wrap">
+      <div class="qplay-meta">
+        <span>${emoji} Stick-O #${stickIdx+1}${isRetry?' · New question':''}</span>
+        <span>Score: ${state.score}</span>
+      </div>
+      <h2 class="qplay-question">${escapeHtml(q.text)}</h2>
+      <p style="text-align:center;font-family:var(--font-mono);font-size:13px;color:var(--purple);margin-bottom:20px">Base points: +${pts} <span style="color:var(--paper-faint)">(plus a random bonus if correct)</span></p>
+      <div class="qplay-options" id="sticko-opts"></div>
+    </div>`;
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';
+    b.innerHTML=`<span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(opt)}</span>`;
+    b.onclick=()=>answerSticko(stickIdx,i,q);
+    document.getElementById('sticko-opts').appendChild(b);
+  });
+  updateMiniLeaderboard();
+}
+
+function answerSticko(stickIdx, ansIdx, q){
+  const correct = ansIdx === q.correct;
+  if(correct){
+    const base = q.points!=null?q.points:10;
+    const bonus = Math.floor(Math.random()*16); // random 0-15 bonus each time
+    const awarded = base + bonus;
+    state.score += awarded;
+    state.usedStickos.push(stickIdx);
+    showStickoFeedback(true, awarded, stickIdx, false);
+  } else {
+    state.stickoAttempts[stickIdx] = (state.stickoAttempts[stickIdx]||0)+1;
+    const outOfTries = state.stickoAttempts[stickIdx] >= 3;
+    if(outOfTries) state.usedStickos.push(stickIdx);
+    showStickoFeedback(false, 0, stickIdx, outOfTries);
+  }
+}
+
+function showStickoFeedback(isCorrect, pts, stickIdx, skipped){
+  const content = document.getElementById('play-content');
+  let bigText, ptsText;
+  if(isCorrect){bigText='Correct! 🎉';ptsText='+'+pts+' Points'}
+  else if(skipped){bigText='Out of tries 🔚';ptsText='This Stick-O is skipped'}
+  else {bigText='Not quite! 🔄';ptsText="Here's a new question…"}
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="sticko-feedback ${isCorrect?'correct':'wrong'}">
+      <div class="big">${bigText}</div>
+      <div class="pts">${ptsText}</div>
+      <p style="color:var(--paper-dim);margin-top:12px">Current score: <strong style="color:var(--purple)">${state.score}</strong></p>
+    </div>`;
+  updateMiniLeaderboard();
+  updatePlayerData({});
+  setTimeout(()=>{
+    if(isCorrect || skipped){
+      if(state.usedStickos.length >= state.questions.length || state.score >= state.passingScore){
+        state.gameStatus = state.score >= state.passingScore ? 'passed' : 'failed';
+        updatePlayerData({status: state.gameStatus});
+        showResults();
+        return;
+      }
+      renderStickoGrid();
+    } else {
+      showStickoRetryQuestion(stickIdx);
+    }
+  }, 1400);
+}
+
+function showStickoRetryQuestion(stickIdx){
+  const total = state.questions.length;
+  const pool = [];
+  for(let i=0;i<total;i++){ if(i!==stickIdx && !state.usedStickos.includes(i)) pool.push(i); }
+  const sourceIdx = pool.length ? pool[Math.floor(Math.random()*pool.length)] : stickIdx;
+  const q = state.questions[sourceIdx];
+  showStickoQuestionCard(stickIdx, q, true);
+}
+
+/* ===== TIC-TAC-TOE ===== */
+function playTiktak(){
+  state.ttt = {board:Array(9).fill(null), gameOver:false};
+  renderTiktakBoard();
+}
+
+function renderTiktakBoard(){
+  const t = state.ttt;
+  const content = document.getElementById('play-content');
+  const cellsHtml = t.board.map((val,i)=>{
+    const inner = val ? '<span class="mark-shape"></span>' : '';
+    const cls = val ? (val==='X'?'mark-x':'mark-o') : '';
+    const disabled = (val || t.gameOver) ? 'disabled' : '';
+    return `<button type="button" class="ttt-cell ${cls}" ${disabled} onclick="selectTiktakCell(${i})" aria-label="Square ${i+1}">${inner}</button>`;
+  }).join('');
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="ttt-header">
+      <h2>❌⭕ Tic-Tac-Toe Showdown</h2>
+      <p class="ttt-sub">You're <strong style="color:#e6503f">✖</strong> — answer correctly to claim a square. Miss it, and the computer claims it as <strong>⭕</strong>.</p>
+      <p class="ttt-score">Score: <strong id="ttt-live-score">${state.score}</strong></p>
+    </div>
+    <div class="ttt-board">${cellsHtml}</div>
+  `;
+  updateMiniLeaderboard();
+}
+
+function selectTiktakCell(idx){
+  const t = state.ttt;
+  if(!t || t.board[idx] || t.gameOver) return;
+  const total = state.questions.length || 1;
+  const q = state.questions[idx % total];
+  const content = document.getElementById('play-content');
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="qplay-meta"><span>Square ${idx+1} of 9</span><span>Score: ${state.score}</span></div>
+    <h2 class="qplay-question">${escapeHtml(q.text)}</h2>
+    <div class="qplay-options" id="ttt-opts"></div>
+  `;
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';
+    b.innerHTML=`<span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(opt)}</span>`;
+    b.onclick=()=>answerTiktak(idx,i,q);
+    document.getElementById('ttt-opts').appendChild(b);
+  });
+  updateMiniLeaderboard();
+}
+
+function checkTtt(board){
+  for(const [a,b,c] of TTT_LINES){
+    if(board[a] && board[a]===board[b] && board[b]===board[c]) return board[a];
+  }
+  return null;
+}
+
+function answerTiktak(idx, ansIdx, q){
+  const t = state.ttt;
+  const correct = ansIdx === q.correct;
+  const content = document.getElementById('play-content');
+  if(correct){
+    t.board[idx]='X';
+    state.score += (q.points!=null?q.points:15);
+  } else {
+    t.board[idx]='O';
+  }
+  content.innerHTML = `
+    <div id="mini-lb"></div>
+    <div class="sticko-feedback ${correct?'correct':'wrong'}">
+      <div class="big">${correct?'You claimed it! ✖️':'The computer takes it ⭕'}</div>
+      <p style="color:var(--paper-dim);margin-top:10px">Current score: <strong style="color:var(--purple)">${state.score}</strong></p>
+    </div>`;
+  updateMiniLeaderboard();
+  updatePlayerData({});
+  const winner = checkTtt(t.board);
+  setTimeout(()=>{
+    if(winner || t.board.every(c=>c)){
+      finishTiktak(winner);
+      return;
+    }
+    if(correct){
+      const empties = t.board.map((c,i)=>c?null:i).filter(i=>i!==null);
+      if(empties.length){
+        const pick = empties[Math.floor(Math.random()*empties.length)];
+        t.board[pick]='O';
+      }
+      const w2 = checkTtt(t.board);
+      if(w2 || t.board.every(c=>c)){ finishTiktak(w2); return; }
+    }
+    renderTiktakBoard();
+  }, 1300);
+}
+
+function finishTiktak(winner){
+  state.ttt.gameOver = true;
+  let status;
+  if(winner==='X'){ state.score += 25; status='won'; }
+  else if(winner==='O'){ status='lost'; }
+  else { state.score += 10; status='draw'; }
+  state.gameStatus = status;
+  updatePlayerData({status});
+  showResults();
+}
+
+/* ===== RACE ===== */
+function playRace(){state.raceProgress=0;renderRace()}
+function renderRace(){
+  const q=state.questions[state.currentQ];
+  document.getElementById('play-content').innerHTML=`
+    <div id="mini-lb"></div>
+    <div>
+      <h2 style="font-family:var(--font-display);font-size:26px;text-align:center;margin-bottom:12px">🏁 Race to the Finish</h2>
+      <div style="margin-bottom:8px;display:flex;justify-content:space-between;font-size:13px;color:var(--paper-dim)"><span>${escapeHtml(state.playerName||'You')}</span><span>${state.raceProgress}%</span></div>
+      <div class="race-bar-bg"><div class="race-bar-fill" style="width:${state.raceProgress}%">${state.raceProgress>=12?state.raceProgress+'%':''}</div></div>
+      <p style="text-align:center;color:var(--paper-faint);font-size:13px;margin:16px 0 20px">Answer correctly to move forward!</p>
+      <h3 class="qplay-question" style="font-size:22px">${escapeHtml(q.text)}</h3>
+      <div class="qplay-options" id="race-opts"></div>
+    </div>`;
+  q.options.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='opt-btn';
+    b.innerHTML=`<span class="opt-letter">${'ABCD'[i]}</span><span>${escapeHtml(opt)}</span>`;
+    b.onclick=()=>answerRace(i);
+    document.getElementById('race-opts').appendChild(b);
+  });
+  updateMiniLeaderboard();
+}
+function answerRace(idx){
+  if(idx===state.questions[state.currentQ].correct){
+    state.raceProgress=Math.min(100,state.raceProgress+20);
+    state.score+=15;
+    toast('+20% progress!');
+  } else toast('Wrong — no progress');
+  updatePlayerData({progress: state.raceProgress});
+  updateMiniLeaderboard();
+  state.currentQ++;
+  if(state.raceProgress>=100){showResults();return}
+  if(state.currentQ>=state.questions.length) state.currentQ=0;
+  renderRace();
+}
+
+/* ===== LEADERBOARD (end of game) & RESULTS ===== */
+function buildLeaderboardHtml(room, options){
+  options = options || {};
+  const players = (room && room.players) ? room.players.slice() : [];
+  if(!players.length){
+    return '<p class="empty-note" style="text-align:center">No other players yet.</p>';
+  }
+
+  if(options.mode === 'race'){
+    players.sort((a,b)=>{
+      const pa = a.progress != null ? a.progress : 0;
+      const pb = b.progress != null ? b.progress : 0;
+      if(pb !== pa) return pb - pa;
+      return (b.score||0) - (a.score||0);
+    });
+  } else {
+    players.sort((a,b)=>(b.score||0)-(a.score||0));
+  }
+
+  let ranks = [];
+  let currentRank = 1;
+  for(let i=0;i<players.length;i++){
+    if(i>0){
+      const same = options.mode === 'race'
+        ? ((players[i].progress||0)===(players[i-1].progress||0) && (players[i].score||0)===(players[i-1].score||0))
+        : ((players[i].score||0)===(players[i-1].score||0));
+      if(!same) currentRank = i+1;
+    }
+    ranks.push(currentRank);
+  }
+
+  const medals = {1:'🥇',2:'🥈',3:'🥉'};
+  const statusMap = {passed:'PASSED',failed:'FAILED',won:'WON',lost:'LOST',draw:'DRAW'};
+  let html = '<div class="board-list">';
+  players.forEach((p,i)=>{
+    const rank = ranks[i];
+    const isMe = state.playerName && p.name === state.playerName;
+    let rankClass = '';
+    if(rank===1) rankClass='rank-1';
+    else if(rank===2) rankClass='rank-2';
+    else if(rank===3) rankClass='rank-3';
+    if(isMe) rankClass += ' me';
+
+    const medal = medals[rank] || '';
+    const rankLabel = medal ? medal : String(rank);
+
+    let extra = '';
+    if(options.mode === 'race' && p.progress != null){
+      extra = `<span class="board-progress">${p.progress}%</span>`;
+    }
+    if(options.showStatus && p.status){
+      const cls = (p.status==='passed'||p.status==='won') ? 'passed' : (p.status==='draw' ? 'draw' : 'failed');
+      extra += `<span class="board-status ${cls}">${statusMap[p.status]||p.status.toUpperCase()}</span>`;
+    }
+
+    html += `<div class="board-row ${rankClass}" style="animation-delay:${i*0.05}s">
+      <div class="board-rank">${rankLabel}</div>
+      <div class="board-name">${escapeHtml(p.name)}${isMe?' (You)':''}</div>
+      <div class="board-score">${p.score||0}</div>
+      ${extra}
+    </div>`;
+  });
+  html += '</div>';
+  return html;
+}
+
+function showResults(){
+  if(state.timer){clearInterval(state.timer);state.timer=null}
+  stopLbPoll();
+  const extra = {};
+  if(state.category==='race') extra.progress = state.raceProgress;
+  if(state.category==='sticko'){
+    extra.status = state.gameStatus || (state.score >= state.passingScore ? 'passed' : 'failed');
+  }
+  updatePlayerData(extra);
+
+  document.getElementById('final-score').textContent = state.score;
+  let title='Great job!', msg='You finished the game.';
+  if(state.score>=80){title='Amazing!';msg='Outstanding performance! 🎉'}
+  else if(state.score>=40){title='Well done!';msg='Solid effort!'}
+
+  if(state.category==='race' && state.raceProgress>=100){
+    title='You finished the race!';msg='Great pace — check the leaderboard.';
+  }
+  if(state.category==='sticko'){
+    if(state.score >= state.passingScore){
+      title='🎉 YOU PASSED!';
+      msg=`Congratulations! You reached the required passing score of ${state.passingScore}.`;
+    } else {
+      title='Game Complete';
+      msg=`You used all Stick-O pieces. Passing score was ${state.passingScore}.`;
+    }
+  }
+  if(state.category==='tiktak'){
+    if(state.gameStatus==='won'){title='🎉 You Won!';msg='Great trivia and great strategy!';}
+    else if(state.gameStatus==='lost'){title='So Close!';msg='The computer got three in a row this time.';}
+    else {title="It's a Draw!";msg='Nobody claimed the board — nice effort!';}
+  }
+
+  document.getElementById('results-title').textContent=title;
+  document.getElementById('results-message').textContent=msg;
+
+  const badgeEl = document.getElementById('results-pass-badge');
+  if(state.category==='sticko'){
+    const passed = state.score >= state.passingScore;
+    badgeEl.innerHTML = `<span class="pass-badge ${passed?'passed':'failed'}">${passed?'PASSED':'FAILED'}</span>`;
+  } else if(state.category==='tiktak'){
+    const st = state.gameStatus;
+    const cls = st==='won'?'passed':(st==='draw'?'draw':'failed');
+    const label = st==='won'?'WON':(st==='draw'?'DRAW':'LOST');
+    badgeEl.innerHTML = `<span class="pass-badge ${cls}">${label}</span>`;
+  } else {
+    badgeEl.innerHTML = '';
+  }
+
+  const room = getRoom(state.code);
+  const lbArea = document.getElementById('leaderboard-area');
+  const needsLb = ['spin','brain','race','tiktak','sticko','quiz'].includes(state.category);
+  if(needsLb && room){
+    let opts = {};
+    if(state.category==='race') opts.mode = 'race';
+    if(state.category==='tiktak' || state.category==='sticko') opts.showStatus = true;
+    lbArea.innerHTML = `<p class="eyebrow" style="margin-bottom:12px">Leaderboard</p>` + buildLeaderboardHtml(room, opts);
+  } else {
+    lbArea.innerHTML = '';
+  }
+
+  go('results');
+}
+
+function resetAll(){
+  if(state.poll) clearInterval(state.poll);
+  if(state.timer) clearInterval(state.timer);
+  stopLbPoll();
+  Object.assign(state,{
+    category:null,role:null,code:null,isTeacher:false,playerName:null,
+    questions:[],challenges:[],currentQ:0,answers:[],score:0,poll:null,timer:null,lbPoll:null,
+    position:0,raceProgress:0,wheelRotation:0,
+    usedStickos:[],stickoAttempts:{},selectedSticko:null,passingScore:50,gameStatus:null,ttt:null
+  });
+  const codeInput=document.getElementById('in-join-code'); if(codeInput) codeInput.value='';
+  const nameInput=document.getElementById('in-join-name'); if(nameInput) nameInput.value='';
+  go('welcome');
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  cleanupOldRooms();
+  const inp=document.getElementById('in-join-code');
+  if(inp) inp.addEventListener('input',()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'')});
+  const nameInp=document.getElementById('in-join-name');
+  if(nameInp) nameInp.addEventListener('input',()=>{nameInp.value=nameInp.value.replace(/<[^>]*>/g,'')});
+});
+</script>
+</body>
+</html>
